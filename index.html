@@ -4,12 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kasir Warung</title>
+  <meta name="theme-color" content="#0e5a3a">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="atas">
-    <strong>Kasir Warung</strong>
-    <span id="status"></span>
+    <strong>
+      <svg class="merek" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#ffffff"/>
+        <path d="M7 13h18l-2 11H9z" fill="#0e5a3a"/>
+        <path d="M5 12l3-5h16l3 5z" fill="#0e5a3a" opacity=".55"/>
+      </svg>
+      Kasir Warung
+    </strong>
+    <span id="status" role="status"></span>
   </header>
   <main id="app"></main>
   <script type="module" src="js/app.js"></script>
