@@ -1,0 +1,9 @@
+{
+  "name": "kasir-warung",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/logic.test.mjs test/lengkap.test.mjs"
+  }
+}

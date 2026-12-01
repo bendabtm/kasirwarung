@@ -1,0 +1,13 @@
+name = "kasir-foto"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+[[r2_buckets]]
+binding = "FOTO"
+bucket_name = "kasir-foto"
+
+[vars]
+SUPABASE_URL = "https://GANTI-PROJECT.supabase.co"
+SUPABASE_ANON_KEY = "GANTI-ANON-KEY"
+FOTO_PUBLIC_URL = "https://GANTI-domain-publik-r2"
+ALLOW_ORIGIN = "https://GANTI-NAMA.pages.dev"
