@@ -429,7 +429,37 @@ function kodeMasuk(kodeBarang) {
   if (!kodeBarang) return;
   const b = barang.find((x) => x.barcode === kodeBarang);
   if (b) return tambahKeCart(b.id);
+  return barcodeBelumTerdaftar(kodeBarang);
+}
+
+// Barcode tidak dikenal: bisa dipasang ke barang yang sudah ada, atau jadi barang baru.
+async function barcodeBelumTerdaftar(kodeBarang) {
+  const pasang = confirm(
+    `Barcode ${kodeBarang} belum terdaftar.\n\nOK = pasang ke barang yang sudah ada.\nBatal = tambah sebagai barang baru.`,
+  );
+  if (pasang) return pasangBarcode(kodeBarang);
   return tambahBaru(kodeBarang);
+}
+
+async function pasangBarcode(kodeBarang) {
+  const cari = (prompt('Ketik nama barang yang sudah ada:') || '').trim().toLowerCase();
+  if (!cari) return;
+  const cocok = barang.filter((b) => b.nama.toLowerCase().includes(cari));
+  if (!cocok.length) return pesanKasir('Barang tidak ditemukan. Coba nama lain.');
+
+  let pilih = cocok[0];
+  if (cocok.length > 1) {
+    const daftar = cocok.map((b, i) => `${i + 1}. ${b.nama}`).join('\n');
+    const n = parseInt(prompt(`Pilih nomor barang:\n${daftar}`) || '', 10);
+    pilih = cocok[n - 1];
+    if (!pilih) return;
+  }
+  if (!confirm(`Pasang barcode ${kodeBarang} ke ${pilih.nama}?`)) return;
+
+  await rpc('set_barcode', { p_token: token, p_barang: pilih.id, p_barcode: kodeBarang });
+  pilih.barcode = kodeBarang;
+  tambahKeCart(pilih.id);
+  pesanKasir(`Barcode dipasang ke ${pilih.nama} dan sudah masuk belanja.`);
 }
 
 async function tambahBaru(barcode = null) {
