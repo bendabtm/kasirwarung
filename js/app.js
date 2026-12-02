@@ -364,41 +364,64 @@ function tambahKeCart(id) {
   gambarRingkas();
 }
 
+// Pemindai memakai ZXing (dimuat sekali). BarcodeDetector tidak tersedia di
+// Chrome desktop dan Safari, jadi tidak lagi dijadikan satu-satunya jalur.
+const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+
+function muatZxing() {
+  if (window.ZXing) return Promise.resolve(window.ZXing);
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = ZXING_URL;
+    s.onload = () => res(window.ZXing);
+    s.onerror = () => rej(new Error('Pemindai barcode tidak bisa dimuat. Cek koneksi.'));
+    document.head.append(s);
+  });
+}
+
 async function scanBarcode() {
-  if (!('BarcodeDetector' in window)) {
-    const kodeIsi = prompt('Kamera tidak tersedia. Ketik nomor barcode:');
-    return kodeMasuk(kodeIsi);
-  }
-  const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'qr_code'] });
-  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
   const wrap = document.createElement('div');
   wrap.className = 'scan';
   const video = document.createElement('video');
   video.autoplay = true;
   video.playsInline = true;
-  video.srcObject = stream;
+  video.muted = true;
   const batal = document.createElement('button');
   batal.className = 'besar';
   batal.textContent = 'Batal';
   wrap.append(video, batal);
   document.body.append(wrap);
 
-  let jalan = true;
-  const berhenti = () => {
-    jalan = false;
-    stream.getTracks().forEach((t) => t.stop());
+  let selesai = false;
+  let controls = null;
+  const tutup = () => {
+    selesai = true;
+    if (controls) controls.stop();
     wrap.remove();
   };
-  batal.onclick = berhenti;
+  batal.onclick = tutup;
 
-  while (jalan) {
-    const hasil = await det.detect(video).catch(() => []);
-    if (hasil.length) {
-      const nilai = hasil[0].rawValue;
-      berhenti();
-      return kodeMasuk(nilai);
-    }
-    await new Promise((r) => setTimeout(r, 250));
+  try {
+    const ZX = await muatZxing();
+    const reader = new ZX.BrowserMultiFormatReader();
+    controls = await reader.decodeFromConstraints(
+      { video: { facingMode: 'environment' } },
+      video,
+      (hasil) => {
+        if (!hasil || selesai) return;
+        const teks = hasil.getText();
+        tutup();
+        Promise.resolve()
+          .then(() => kodeMasuk(teks))
+          .catch((e) => pesanKasir(e.message));
+      },
+    );
+    if (selesai) controls.stop();
+  } catch (e) {
+    tutup();
+    // Kamera ditolak atau tidak ada: pengguna tetap bisa mengetik nomor barcode.
+    const kodeIsi = prompt(`Kamera tidak bisa dibuka (${e.message}). Ketik nomor barcode:`);
+    return kodeMasuk(kodeIsi);
   }
 }
 
